@@ -1,0 +1,27 @@
+{
+  "name": "movie-streaming-update",
+  "private": true,
+  "description": "Watchlist app that tells you which movies are streaming on your services.",
+  "cloudflare": {
+    "bindings": {
+      "GITHUB_TOKEN": {
+        "description": "Not made yet? Type `later` for now. After deploying, make a token for the new repo (README step 3) and replace this in the Worker's settings."
+      },
+      "WATCHMODE_API_KEY": {
+        "description": "Your free key from [api.watchmode.com](https://api.watchmode.com/)."
+      },
+      "TMDB_API_KEY": {
+        "description": "From [themoviedb.org](https://www.themoviedb.org/) → Settings → API. Use the short **API Key**, not the long Read Access Token."
+      },
+      "APP_PASSPHRASE": {
+        "description": "Make up any long password. You type it once on each device to unlock the app."
+      },
+      "GITHUB_OWNER": {
+        "description": "Your GitHub username."
+      },
+      "GITHUB_REPO": {
+        "description": "The name you give the new repository on this page."
+      }
+    }
+  }
+}
