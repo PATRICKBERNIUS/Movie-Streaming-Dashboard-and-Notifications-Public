@@ -1,0 +1,8 @@
+# The settings the Worker needs. The Deploy to Cloudflare button asks for
+# each of these. They are stored as secrets, so they survive redeploys.
+GITHUB_TOKEN=github_pat_xxx
+WATCHMODE_API_KEY=your-watchmode-key
+TMDB_API_KEY=your-tmdb-api-key
+APP_PASSPHRASE=make-up-a-long-phrase
+GITHUB_OWNER=your-github-username
+GITHUB_REPO=your-repo-name
