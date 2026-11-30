@@ -1,7 +1,7 @@
 // Tells Cloudflare how to deploy the Worker. Used by the Deploy to Cloudflare
 // button in the README.
 {
-  "name": "movie-streaming-update-api",
+  "name": "movie-streaming-app",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   // Keep any variables you add in the Cloudflare dashboard (like
