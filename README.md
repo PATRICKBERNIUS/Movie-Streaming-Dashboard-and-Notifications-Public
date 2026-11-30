@@ -70,7 +70,7 @@ GitHub Actions (every Friday) -> check_availability.py -> Watchmode -> ntfy -> p
 
 ### 2. Deploy
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PATRICKBERNIUS/movie-streaming-notis-template)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PATRICKBERNIUS/movie-streaming-dashboard-and-notifications-public)
 
 Click the button and sign in to Cloudflare and GitHub when asked. This makes
 your own copy of this repo on GitHub and deploys the server (the "Worker") to
