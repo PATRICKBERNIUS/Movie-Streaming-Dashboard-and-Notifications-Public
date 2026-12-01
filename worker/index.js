@@ -82,9 +82,12 @@ function b64encodeUtf8(text) {
 
 function corsHeaders(request, env) {
   // If ALLOWED_ORIGIN isn't set, allow the owner's GitHub Pages address.
-  const fallback = `https://${(env.GITHUB_OWNER || "").toLowerCase()}.github.io`;
+  const fallback = `https://${(env.GITHUB_OWNER || "").trim().toLowerCase()}.github.io`;
   const allowed = (env.ALLOWED_ORIGIN || fallback).split(",").map((s) => s.trim()).filter(Boolean);
   const origin = request.headers.get("Origin");
+  // While a setting is still unfilled, every request is refused with a setup
+  // message (see setupProblem), so it's safe to let any page read that message.
+  if (origin && setupProblem(env)) allowed.push(origin);
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Passphrase",
@@ -121,6 +124,33 @@ async function safeEqual(a, b) {
   return diff === 0;
 }
 
+// The example values from .dev.vars.example. If a setting still has one, the
+// Deploy to Cloudflare form was submitted without filling it in.
+const EXAMPLE_VALUES = {
+  GITHUB_TOKEN: ["github_pat_xxx", "later"],
+  WATCHMODE_API_KEY: ["your-watchmode-key"],
+  TMDB_API_KEY: ["your-tmdb-api-key"],
+  APP_PASSPHRASE: ["make-up-a-long-phrase"],
+  GITHUB_OWNER: ["your-github-username"],
+  GITHUB_REPO: ["your-repo-name"],
+};
+
+/** A message naming the first setting that still needs filling in, or null. */
+function setupProblem(env) {
+  for (const [name, examples] of Object.entries(EXAMPLE_VALUES)) {
+    const value = (env[name] || "").trim();
+    if (examples.includes(value)) {
+      return `${name} still has the example value "${value}". Set it in Cloudflare: your Worker -> Settings -> Variables and Secrets.`;
+    }
+  }
+  for (const name of ["GITHUB_OWNER", "GITHUB_REPO", "GITHUB_TOKEN"]) {
+    if (!(env[name] || "").trim()) {
+      return `${name} isn't set. Add it in Cloudflare: your Worker -> Settings -> Variables and Secrets.`;
+    }
+  }
+  return null;
+}
+
 async function requireAuth(request, env) {
   if (!env.APP_PASSPHRASE) {
     throw new HttpError(500, "Server is missing the APP_PASSPHRASE secret.");
@@ -138,7 +168,21 @@ async function requireAuth(request, env) {
 
 function githubUrl(env, path) {
   const branch = env.GITHUB_BRANCH ? `?ref=${encodeURIComponent(env.GITHUB_BRANCH)}` : "";
-  return `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}${branch}`;
+  return `${repoUrl(env)}/contents/${path}${branch}`;
+}
+
+function repoUrl(env) {
+  const owner = (env.GITHUB_OWNER || "").trim();
+  const repo = (env.GITHUB_REPO || "").trim();
+  return `https://api.github.com/repos/${owner}/${repo}`;
+}
+
+function repoNotFound(env) {
+  return new HttpError(
+    502,
+    `GitHub couldn't find the repo ${(env.GITHUB_OWNER || "").trim()}/${(env.GITHUB_REPO || "").trim()}. ` +
+      "Check GITHUB_OWNER and GITHUB_REPO, and that your GitHub token has access to that repo.",
+  );
 }
 
 function githubHeaders(env) {
@@ -154,7 +198,13 @@ function githubHeaders(env) {
 /** Read a JSON file. Returns { data, sha }. sha is the file's version id. */
 async function readJsonFile(env, path, fallback) {
   const res = await fetch(githubUrl(env, path), { headers: githubHeaders(env) });
-  if (res.status === 404) return { data: fallback, sha: null };
+  if (res.status === 404) {
+    // Either the file doesn't exist yet (fine, use the fallback) or the whole
+    // repo can't be found (a setup mistake). Ask GitHub about the repo to tell.
+    const repo = await fetch(repoUrl(env), { headers: githubHeaders(env) });
+    if (repo.status === 404) throw repoNotFound(env);
+    return { data: fallback, sha: null };
+  }
   if (res.status === 401 || res.status === 403) {
     throw new HttpError(502, "GitHub rejected the token. Check GITHUB_TOKEN and its repo permissions.");
   }
@@ -202,6 +252,7 @@ async function updateJsonFile(env, path, fallback, mutate, message) {
     if (res.status === 401 || res.status === 403) {
       throw new HttpError(502, "GitHub rejected the token. It needs Contents: Read and write on this repo.");
     }
+    if (res.status === 404) throw repoNotFound(env);
     throw new HttpError(502, `GitHub returned ${res.status} saving ${path}.`);
   }
   throw new HttpError(409, "The list kept changing underneath us. Try again.");
@@ -372,6 +423,10 @@ async function route(request, env) {
   if (pathname === "/api/health" && method === "GET") {
     return json({ ok: true });
   }
+
+  // Refuse to do anything until every setting is filled in.
+  const problem = setupProblem(env);
+  if (problem) throw new HttpError(500, problem);
 
   // Everything below needs the passphrase.
   await requireAuth(request, env);

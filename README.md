@@ -6,190 +6,282 @@
 > each step.
 
 A "want to watch" list that tells you which movies on it are streaming on the
-services you subscribe to. It's a phone app you install on your home screen,
-plus a weekly push notification every Friday.
+services you pay for. It's an app you add to your phone's home screen, plus a
+push notification every Friday listing what you can watch.
 
-You can set up your own copy in about 15 minutes, all in the browser. You
-bring your own (free) API keys, and everything runs on free tiers of GitHub,
-Cloudflare, and ntfy.
-
-<!-- Add a screenshot of the app and of a Friday notification here -->
+![The app on a phone](images/app.png)
+![A Friday notification](images/notification.png)
 
 ## What it does
 
-- **Poster grid** of your watchlist, two columns, built for a phone.
-- **Add movies** with suggestions as you type. Picking one saves the exact film
-  and year, so a remake or an older film with the same title can't be mixed up.
-- **Match years:** a review screen that finds the right film for movies added
-  without one. Confirm, correct, or skip each, then save them all at once.
-- **Check availability** sorts the list into *Available*, *Not on your
-  services*, and *Not checked yet*, showing which of your services has each movie.
-- **Your services** are editable in the app.
-- **Friday notification:** a weekly digest of what's streaming. Tapping it
-  opens the app.
+- **Your watchlist as a poster grid**, built for a phone.
+- **Add movies** with suggestions as you type, so you always get the right
+  film (not a remake with the same title).
+- **Check availability** shows which of your services has each movie.
+- **Your services** can be changed in the app.
+- **Every Friday** you get a notification of what's streaming. Tap it to open
+  the app.
 
-Limits to know about: availability is for the **US only**, and only
-subscription streams count (not rent or buy).
+Availability is for the **US only**, and only subscriptions count (not rent or
+buy).
+
+## Set up your own copy
+
+About 20 minutes, all in your web browser. Everything used is free.
+
+**You'll need free accounts at** [GitHub](https://github.com/signup),
+[Cloudflare](https://dash.cloudflare.com/sign-up),
+[Watchmode](https://api.watchmode.com/) and
+[TMDB](https://www.themoviedb.org/signup), and the free **ntfy** app on your
+phone (search "ntfy" in the App Store or Google Play, or see https://ntfy.sh/).
+
+Open a notes app before you start. You'll collect a few things along the way:
+
+| Write down | You get it in |
+|---|---|
+| Watchmode API key | Step 1 |
+| TMDB API key | Step 1 |
+| A passphrase you make up | Step 2 |
+| Your project name | Step 2 |
+| Your app's server address | Step 2 |
+| A notification topic you make up | Step 6 |
+
+### Step 1: Get your two API keys
+
+**Watchmode** (which services have each movie):
+
+1. Go to https://api.watchmode.com/ and sign up.
+2. Copy your **API key** into your notes.
+
+![Where to find the Watchmode API key](images/01-watchmode-key.png)
+
+**TMDB** (posters, titles and years):
+
+1. Sign in at https://www.themoviedb.org/, click your profile picture →
+   **Settings** → **API**, and request a key (choose "Personal" use).
+2. Copy the short **API Key** into your notes. Not the long "Read Access Token".
+
+![Where to find the TMDB API Key](images/02-tmdb-key.png)
+
+### Step 2: Deploy
+
+1. Click this button:
+
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PATRICKBERNIUS/movie-streaming-dashboard-and-notifications-public)
+
+2. Sign in to Cloudflare if asked.
+3. **If this is your first time connecting GitHub to Cloudflare:** click
+   **New GitHub connection**. GitHub asks which repositories Cloudflare can use:
+   choose **All repositories**, then **Install & Authorize**. (You can narrow
+   this later; see "Optional extras" at the bottom.)
+
+   ![GitHub asking to authorize Cloudflare](images/03-authorize-cloudflare.png)
+
+   > ⚠️ **If you land on a page called "Select a repository", don't pick
+   > anything there.** Close it and click the Deploy button above again.
+   >
+   > ![The page to skip](images/04-select-repository-page.png)
+
+4. Fill in the form. **Fill in every field before clicking Deploy.** Fields
+   left as they are keep example values, and the app won't work.
+
+   | Field | What to enter |
+   |---|---|
+   | **Create private Git repository** | Leave it **unchecked**. The app only works if the repo is public. |
+   | **Project name** | Keep `movie-streaming-app`, or pick your own. Write it down. |
+   | `GITHUB_TOKEN` | Type `later`. You'll make the real one in step 3. |
+   | `WATCHMODE_API_KEY` | Your Watchmode key from step 1. |
+   | `TMDB_API_KEY` | Your TMDB key from step 1. |
+   | `APP_PASSPHRASE` | Make up a password and write it down. You'll use it to unlock the app. |
+   | `GITHUB_OWNER` | Your GitHub username. |
+   | `GITHUB_REPO` | The same name as **Project name**. |
+
+   ![The filled-in deploy form](images/05-deploy-form.png)
+
+5. Click **Deploy** and wait for the green check mark (about a minute).
+
+   ![A successful build](images/06-build-success.png)
+
+6. Click **Overview** at the top and copy your app's server address into your
+   notes. It looks like `movie-streaming-app.yourname.workers.dev`.
+
+   ![Where to find the server address](images/07-worker-address.png)
+
+Cloudflare has now made a copy of this project in your GitHub account (named
+after your project name) and set up the server that runs it.
+
+### Step 3: Let the app save to your GitHub repo
+
+The app saves your watchlist into your new repo, so it needs a GitHub "token"
+(a password for apps).
+
+1. On GitHub, click your profile picture → **Settings** → **Developer
+   settings** (at the very bottom of the left menu) → **Personal access
+   tokens** → **Fine-grained tokens** → **Generate new token**.
+2. **Token name:** anything, like `movie app`.
+3. **Expiration:** pick the longest option you're comfortable with. When it
+   expires, the app stops saving until you make a new one.
+4. **Repository access:** choose **Only select repositories** and pick your new
+   repo (your project name).
+5. **Permissions:** click **Add permissions** → **Contents** → set it to
+   **Read and write**. Leave everything else alone.
+6. Click **Generate token** and copy it. GitHub only shows it once.
+
+   ![The token settings](images/08-token-settings.png)
+
+7. Back in Cloudflare, open your Worker → **Settings** → **Variables and
+   Secrets**. Click the pencil next to `GITHUB_TOKEN`, replace `later` with
+   your token, and click **Deploy**.
+
+   ![Editing GITHUB_TOKEN in Cloudflare](images/09-cloudflare-variables.png)
+
+> If Cloudflare shows a yellow box asking you to "update your Wrangler
+> configuration", you can ignore it.
+
+### Step 4: Add the Friday job
+
+Cloudflare's copy leaves out one file (GitHub doesn't let it copy automatic
+jobs), so you add it yourself.
+
+1. Open [this file](https://github.com/PATRICKBERNIUS/Movie-Streaming-Dashboard-and-Notifications-Public/blob/main/.github/workflows/weekly-check.yml)
+   and click the **Copy raw file** button (two overlapping squares, top right
+   of the file).
+
+   ![The Copy raw file button](images/10-copy-raw-file.png)
+
+2. Go to your new repo on GitHub and click **Add file** → **Create new file**.
+3. In the name box, type exactly: `.github/workflows/weekly-check.yml`
+   (GitHub turns each `/` into a folder as you type.)
+4. Paste into the big box below and click **Commit changes** twice.
+
+   ![Creating the workflow file](images/11-create-workflow-file.png)
+
+### Step 5: Turn on the app
+
+1. In your new repo, click **Settings** → **Pages** (left menu).
+2. Under **Source**, pick **Deploy from a branch**. Under **Branch**, pick
+   `main` and `/docs`, then click **Save**.
+
+   ![The Pages settings](images/12-pages-settings.png)
+
+3. Wait 1–2 minutes. Your app is now at
+   `https://YOURUSERNAME.github.io/YOUR-PROJECT-NAME/` (your username in
+   lowercase).
+
+### Step 6: Set up the Friday notification
+
+1. Open the **ntfy** app on your phone, tap **+**, and make up a topic name.
+   Anyone who knows the name can read your notifications, so make it long and
+   random, like `yourname-movies-8f2k9q`. Write it down.
+
+   ![Subscribing in ntfy](images/13-ntfy-subscribe.png)
+
+2. In your new repo, click **Settings** → **Secrets and variables** →
+   **Actions** → **New repository secret**. Add these two, one at a time:
+
+   | Name | Secret |
+   |---|---|
+   | `WATCHMODE_API_KEY` | Your Watchmode key (same as before) |
+   | `NTFY_TOPIC` | Your topic name |
+
+   ![The two Actions secrets](images/14-actions-secrets.png)
+
+### Step 7: Open the app
+
+1. On your phone, open `https://YOURUSERNAME.github.io/YOUR-PROJECT-NAME/`.
+2. Enter your server address (step 2) and passphrase, then tap **Unlock**.
+   You only do this once per device.
+
+   ![The unlock screen](images/15-unlock-screen.png)
+
+3. Add your streaming services and a movie or two, then tap **Check
+   availability**.
+4. Add it to your home screen. **iPhone:** in Safari, tap **Share** → **Add to
+   Home Screen**. **Android:** in Chrome, tap **⋮** → **Add to Home screen**.
+5. Test the Friday notification now: in your repo, click **Actions** →
+   **Weekly streaming availability check** → **Run workflow**. A notification
+   arrives in a minute or two.
+
+   ![Running the workflow by hand](images/16-run-workflow.png)
+
+You're done. 🎉
+
+## Keeping it working
+
+- **Keep your repo public.** If it's private, the app shows a 404 page.
+- **If Friday notifications stop:** GitHub pauses automatic jobs in repos with
+  no activity for 60 days. Go to **Actions**, click the workflow, and click
+  **Enable workflow**.
+- **If the app says GitHub rejected the token:** your token expired. Make a new
+  one (step 3).
+
+## Troubleshooting
+
+| The app says | What to do |
+|---|---|
+| "... still has the example value" | That field wasn't filled in on the deploy form. Fix it in Cloudflare: Worker → **Settings** → **Variables and Secrets** → pencil icon. |
+| "Can't reach that server address" | Check the address you typed (tap **Lock** to enter it again). It's on your Worker's **Overview** page in Cloudflare. |
+| "That passphrase didn't work" | Check `APP_PASSPHRASE` in Cloudflare. If you've forgotten it, set a new one there. |
+| "GitHub couldn't find the repo ..." | Check `GITHUB_OWNER` and `GITHUB_REPO` in Cloudflare, and that your token was made for this repo (step 3). |
+| "GitHub rejected the token" | Make a new token (step 3) and paste it into `GITHUB_TOKEN`. |
+| A 404 page instead of the app | Make sure the repo is public and Pages is on (step 5). |
+
+More details: [`worker/README.md`](worker/README.md).
+
+## Optional extras
+
+- **Narrow Cloudflare's GitHub access.** GitHub → **Settings** →
+  **Applications** → **Cloudflare Workers and Pages** → **Configure** →
+  **Only select repositories** → pick your repo → **Save**.
+- **Change the notification day or time.** Edit the `cron` line in
+  `.github/workflows/weekly-check.yml`. It's in UTC; the default is Fridays at
+  15:00 UTC (11:00 AM Eastern in summer).
+- **Use the app from another address.** The server only accepts your GitHub
+  Pages address. To allow others, add a text variable `ALLOWED_ORIGIN` to the
+  Worker with a comma-separated list of addresses (lowercase, no trailing
+  slash).
 
 ## How it works
 
 ```
-phone app --passphrase--> Cloudflare Worker --token--> GitHub repo (movies.json, streaming_services.json)
+phone app --passphrase--> Cloudflare Worker --token--> your GitHub repo (movies.json, streaming_services.json)
                                             --key----> Watchmode (where is it streaming?)
                                             --key----> TMDB (posters, titles, years)
 GitHub Actions (every Friday) -> check_availability.py -> Watchmode -> ntfy -> phone
 ```
 
-- **The repo is the database.** The watchlist and service list are JSON files
-  in your repo. The app edits them through GitHub's API, so every change is a
-  commit and the history is free.
-- **The Worker holds every secret.** The app is a static page, and anything in
-  a static page can be read by whoever opens it. So the page only knows a
-  passphrase, and the Worker, a small server on Cloudflare's free tier,
-  holds the GitHub token and API keys and makes the calls for it.
-- **One lookup per movie.** Each movie stores its TMDB ID once it's matched.
-  Watchmode accepts TMDB IDs directly, so a check needs one Watchmode call
-  per movie instead of a search plus a lookup.
-
-## Setup
-
-**You'll need free accounts at:** [GitHub](https://github.com/signup),
-[Cloudflare](https://dash.cloudflare.com/sign-up),
-[Watchmode](https://api.watchmode.com/), and
-[TMDB](https://www.themoviedb.org/signup), plus the
-[ntfy](https://ntfy.sh/) app on your phone. No credit card needed for any of them.
-
-### 1. Get your API keys
-
-- **Watchmode** (which services have each movie): sign up at
-  https://api.watchmode.com/ and copy your API key. The free plan has a monthly
-  request limit; each Friday check uses about one request per movie, plus any
-  checks you run from the app.
-- **TMDB** (posters, titles, years): Settings → API. Copy the short
-  **API Key**, not the long "Read Access Token".
-
-### 2. Deploy
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PATRICKBERNIUS/movie-streaming-dashboard-and-notifications-public)
-
-Click the button and sign in to Cloudflare and GitHub when asked. This makes
-your own copy of this repo on GitHub and deploys the server (the "Worker") to
-Cloudflare. Fill in the form; each field says what to put in it. For
-`GITHUB_TOKEN`, type `later` for now, since the repo it needs access to doesn't
-exist until this step finishes.
-
-When it's done, open the Worker in Cloudflare and copy its address from the
-overview page. It looks like
-`movie-streaming-update-api.YOURNAME.workers.dev`. You'll need it in step 6.
-
-### 3. Give the Worker access to your repo
-
-The Worker saves your watchlist to your new repo, so it needs a GitHub token.
-
-1. GitHub → profile picture → **Settings** → **Developer settings** →
-   **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-2. Repository access: **Only select repositories** → pick your new repo.
-3. Permissions → Repository permissions → **Contents: Read and write**.
-   Nothing else.
-4. Copy the token (GitHub only shows it once).
-5. Cloudflare → your Worker → **Settings** → **Variables and Secrets** → edit
-   `GITHUB_TOKEN`, paste the token, and save.
-
-**Optional:** your Worker redeploys every time your repo changes, including
-every time you add a movie. That's harmless, but you can limit it to code
-changes: Worker → **Settings** → **Build** → **Build watch paths**, and set
-it to only include `worker/*`.
-
-### 4. Turn on the app
-
-In your new repo on GitHub:
-
-1. Make sure the repo is **public** (Settings → General, at the bottom).
-   GitHub Pages, which serves the app, is free only for public repos. Your
-   watchlist will be visible in the repo; your keys will not.
-2. **Settings → Pages** → Source: *Deploy from a branch*, branch `main`,
-   folder `/docs` → Save. After a minute or two, your app is at
-   `https://YOURUSERNAME.github.io/YOUR-REPO-NAME/`.
-
-### 5. Set up the Friday notification
-
-1. In the ntfy app, subscribe to a topic name you make up. Anyone who knows the
-   topic name can read its notifications, so make it long and random, like
-   `yourname-movies-8f2k9q`.
-2. Repo **Settings → Secrets and variables → Actions** → **New repository
-   secret**. Add `WATCHMODE_API_KEY` (same key as before) and `NTFY_TOPIC`.
-
-### 6. Open the app
-
-Open your app's address on your phone. The first time, it asks for your
-Worker's address (from step 2) and your passphrase; after that it remembers
-both. Add a movie or two, pick your services, and tap **Check availability**.
-
-To install it, on iPhone open it in Safari → Share → **Add to Home Screen**.
-On Android, open it in Chrome → menu → **Add to Home screen**.
-
-To test the Friday notification right away: repo **Actions** tab →
-*Weekly streaming availability check* → **Run workflow**.
-
-## Customizing
-
-- **Notification day and time:** edit the `cron` line in
-  `.github/workflows/weekly-check.yml`. It's in UTC; the default is
-  Fridays 15:00 UTC.
-- **Your services:** edit them in the app. Matching is strict on purpose:
-  "Peacock Premium" counts as Peacock, but "Cinemax" does not count as Max.
-
-## Troubleshooting
-
-- **App shows an error about the passphrase, GitHub, or keys:** see the
-  troubleshooting table in [`worker/README.md`](worker/README.md).
-- **"Can't reach that server address":** check the Worker address you
-  typed (tap **Lock** to enter it again). If it's right, see the next item.
-- **App works on your Pages address but not somewhere else:** the Worker only
-  accepts requests from `https://YOURUSERNAME.github.io` by default. To allow
-  other addresses, add a text variable `ALLOWED_ORIGIN` to the Worker with a
-  comma-separated list (lowercase, no trailing slash).
-- **Friday notification stopped coming:** GitHub pauses scheduled workflows
-  in repos with no activity for 60 days. Go to the **Actions** tab and
-  re-enable the workflow.
-- **Friday job fails with "No services listed":** add at least one service
-  in the app.
-- **App says GitHub rejected the token:** you may still have `later` in
-  `GITHUB_TOKEN`. Do step 3.
-
-## Design decisions
-
-- **No frameworks, no build step.** The app is plain HTML, CSS, and JavaScript,
-  and the Worker is a single file.
-- **Availability is never cached.** Streaming catalogs change often, so every
-  check is live.
-- **The app and the Friday job share the same matching rules,** so they
-  always agree.
+- **The repo is the database.** Your watchlist and services are JSON files in
+  your repo, and every change is a commit.
+- **The Worker holds every secret.** The app is a public web page, so it can't
+  safely hold keys. It only knows your passphrase; the Worker, a small server on
+  Cloudflare's free tier, holds the keys and makes the calls.
+- **One lookup per movie.** Each movie stores its TMDB ID once matched, and
+  Watchmode accepts TMDB IDs directly, so each check is one request per movie.
+- **No frameworks, no build step.** The app is plain HTML, CSS and JavaScript,
+  and the Worker is one file. The app and the Friday job use the same matching
+  rules, so they always agree. Availability is never cached.
 
 ## Folder layout
 
 ```
 docs/                                the phone app, served by GitHub Pages
-  index.html, app.js, style.css
-  manifest.webmanifest, icons/       makes it installable on a home screen
-worker/index.js                      the API (Cloudflare Worker)
+worker/index.js                      the server (Cloudflare Worker)
 worker/README.md                     manual Worker setup and troubleshooting
-wrangler.jsonc, package.json,        what the Deploy to Cloudflare button reads
-  .dev.vars.example
 check_availability.py                the Friday job
 .github/workflows/weekly-check.yml   when the Friday job runs
-movies.json                          the watchlist
+movies.json                          your watchlist
 streaming_services.json              your services
-seen_state.json                      what the Friday job last reported
+seen_state.json                      what the Friday job last found
+wrangler.jsonc, package.json,        what the Deploy to Cloudflare button reads
+  .dev.vars.example
 tests/                               tests with fake APIs, no keys needed
+images/                              screenshots for this README
 ```
 
 ## Testing
 
-The Worker is tested by importing it in Node and replacing `fetch` with fake
-GitHub, Watchmode, and TMDB servers, so every route and error path can be
-checked without real keys. The Friday job is tested the same way in Python.
-From the repo root:
+Both parts are tested against fake versions of GitHub, Watchmode and TMDB, so
+no real keys are needed. From the repo root:
 
 ```
 node tests/test_worker.mjs

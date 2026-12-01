@@ -5,22 +5,22 @@
   "cloudflare": {
     "bindings": {
       "GITHUB_TOKEN": {
-        "description": "Not made yet? Type `later` for now. After deploying, make a token for the new repo (README step 3) and replace this in the Worker's settings."
+        "description": "Type `later` for now. You'll make the real token in README step 3."
       },
       "WATCHMODE_API_KEY": {
-        "description": "Your free key from [api.watchmode.com](https://api.watchmode.com/)."
+        "description": "Paste your Watchmode API key (README step 1)."
       },
       "TMDB_API_KEY": {
-        "description": "From [themoviedb.org](https://www.themoviedb.org/) → Settings → API. Use the short **API Key**, not the long Read Access Token."
+        "description": "Paste your TMDB **API Key** (the short one, not the long Read Access Token)."
       },
       "APP_PASSPHRASE": {
-        "description": "Make up any long password. You type it once on each device to unlock the app."
+        "description": "Make up a password. You'll type it once on each device to unlock the app."
       },
       "GITHUB_OWNER": {
-        "description": "Your GitHub username."
+        "description": "Your GitHub username, exactly as it appears on GitHub."
       },
       "GITHUB_REPO": {
-        "description": "The name you give the new repository on this page."
+        "description": "Type the same name as **Project name** at the top of this form."
       }
     }
   }

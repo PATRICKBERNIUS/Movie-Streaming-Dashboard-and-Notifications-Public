@@ -24,7 +24,7 @@ Personal access tokens -> Fine-grained tokens -> Generate new token.
 
 1. Sign up free at https://dash.cloudflare.com (no card needed).
 2. Left sidebar: **Workers & Pages** -> **Create** -> **Create Worker**.
-3. Name it `movie-streaming-update-api` -> **Deploy** (it deploys a hello-world stub).
+3. Name it `movie-streaming-app` -> **Deploy** (it deploys a hello-world stub).
 4. Click **Edit code**. Delete everything in the editor, paste in all of
    `index.js`, and click **Deploy**.
 
@@ -53,16 +53,16 @@ Notes:
 ### 4. Test it
 
 Your Worker's address is shown on its overview page, like
-`https://movie-streaming-update-api.YOURNAME.workers.dev`. In a Windows terminal use
+`https://movie-streaming-app.YOURNAME.workers.dev`. In a Windows terminal use
 `curl.exe` (plain `curl` in PowerShell is something else):
 
 ```
-curl.exe https://movie-streaming-update-api.YOURNAME.workers.dev/api/health
+curl.exe https://movie-streaming-app.YOURNAME.workers.dev/api/health
 ```
 Expect `{"ok":true}`. Then, with your passphrase:
 
 ```
-curl.exe -H "X-Passphrase: YOUR PASSPHRASE" https://movie-streaming-update-api.YOURNAME.workers.dev/api/data
+curl.exe -H "X-Passphrase: YOUR PASSPHRASE" https://movie-streaming-app.YOURNAME.workers.dev/api/data
 ```
 Expect your movies and services. Try again with a wrong passphrase and
 expect `{"error":"Wrong or missing passphrase."}`.

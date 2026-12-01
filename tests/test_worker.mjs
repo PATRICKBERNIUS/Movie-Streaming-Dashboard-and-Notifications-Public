@@ -42,12 +42,16 @@ globalThis.fetch = async (url, init = {}) => {
   calls.push(url);
   const u = new URL(url);
   if (u.host === "api.github.com") {
+    const repoOk = u.pathname.startsWith("/repos/o/r");
+    if (!u.pathname.includes("/contents/")) return reply({}, repoOk ? 200 : 404);
+    if (!repoOk) return reply({}, 404);
     const path = u.pathname.split("/contents/")[1];
     if ((init.method || "GET") === "PUT") {
       puts++;
       files[path] = JSON.parse(Buffer.from(JSON.parse(init.body).content, "base64").toString());
       return reply({});
     }
+    if (files[path] === undefined) return reply({}, 404);
     return reply({ content: b64(JSON.stringify(files[path])), sha: "abc" });
   }
   if (u.host === "api.watchmode.com") {
@@ -155,6 +159,29 @@ env.GITHUB_OWNER = "o";
 
 reset();
 r = await call("GET", "/api/search?q=x");
+// ---- setup mistakes ----
+reset();
+env.GITHUB_OWNER = " o ";
+check("spaces around GITHUB_OWNER are ignored", (await call("GET", "/api/data")).status === 200);
+env.GITHUB_OWNER = "your-github-username";
+r = await call("GET", "/api/data");
+check("example GITHUB_OWNER -> clear setup error", r.status === 500 && r.data.error.includes("GITHUB_OWNER still has the example value"));
+r = await call("OPTIONS", "/api/data", null, { Origin: "https://someone.github.io" });
+check("setup error is readable by the page", r.res.headers.get("Access-Control-Allow-Origin") === "https://someone.github.io");
+env.GITHUB_OWNER = "o";
+env.GITHUB_TOKEN = "later";
+check("token still 'later' -> clear setup error", (await call("GET", "/api/data")).data.error.includes("GITHUB_TOKEN"));
+env.GITHUB_TOKEN = "t";
+r = await call("OPTIONS", "/api/data", null, { Origin: "https://someone.github.io" });
+check("after setup, other sites blocked again", r.res.headers.get("Access-Control-Allow-Origin") === null);
+env.GITHUB_REPO = "typo";
+r = await call("GET", "/api/data");
+check("wrong repo -> clear error, not an empty list", r.status === 502 && r.data.error.includes("couldn't find the repo o/typo"));
+env.GITHUB_REPO = "r";
+delete files["streaming_services.json"];
+r = await call("GET", "/api/data");
+check("missing file in a real repo -> empty fallback", r.status === 200 && r.data.services.length === 0);
+
 env.TMDB_API_KEY = "bad";
 check("bad TMDB key -> clear 502", (await call("GET", "/api/search?q=x")).data.error === "TMDB rejected the API key.");
 delete env.TMDB_API_KEY;
